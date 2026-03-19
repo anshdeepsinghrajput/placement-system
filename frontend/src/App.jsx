@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
+import Home from './pages/Home';
 import Login from './pages/Login';
 import ChangePassword from './pages/ChangePassword';
 import StudentDashboard from './pages/StudentDashboard';
@@ -15,7 +16,9 @@ function App() {
         <BrowserRouter>
           <Routes>
             {/* Public Route */}
-            <Route path="/login" element={user ? <Navigate to={`/${user.role}`} replace /> : <Login />} />
+            <Route path="/" element={user ? <Navigate to={`/${user.role}`} replace /> : <Home />} />
+            <Route path="/login" element={user ? <Navigate to={`/${user.role}`} replace /> : <Login type="student" />} />
+            <Route path="/tnp-login" element={user ? <Navigate to={`/${user.role}`} replace /> : <Login type="tnp" />} />
             
             {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
@@ -35,7 +38,6 @@ function App() {
             </Route>
 
             {/* Fallback */}
-            <Route path="/" element={<Navigate to={user ? `/${user.role}` : "/login"} replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

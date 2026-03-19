@@ -11,7 +11,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_123';
 // Login Route
 router.post('/login', async (req, res) => {
     try {
-        const { id, password } = req.body; // enrollment_no mapped to id in frontend
+        const { id, password, loginType } = req.body; // enrollment_no mapped to id in frontend
         
         // Fetch user from DB
         const result = await db.query('SELECT * FROM users WHERE enrollment_no = $1', [id]);
@@ -20,6 +20,14 @@ router.post('/login', async (req, res) => {
         }
         
         const user = result.rows[0];
+
+        if (loginType === 'student' && user.role !== 'student') {
+            return res.status(403).json({ error: 'Access denied: Please use the TNP & Admin login page.' });
+        }
+
+        if (loginType === 'tnp' && user.role === 'student') {
+            return res.status(403).json({ error: 'Access denied: Please use the Student login page.' });
+        }
 
         if (user.status === 'blocked') {
             return res.status(403).json({ error: 'Account is blocked. Contact Admin.' });

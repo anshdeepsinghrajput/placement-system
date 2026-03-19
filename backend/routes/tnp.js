@@ -8,10 +8,20 @@ const csv = require('csv-parser');
 const fs = require('fs');
 const uploadCsv = multer({ dest: 'uploads/csv/' });
 
+const isValidEnrollment = (id) => {
+    const btechRegex = /^\d{4}[A-Za-z]{2}\d{6}$/;
+    const mtechRegex = /^\d{4}[A-Za-z]{2}\d{2}[A-Za-z]{2}\d{2}$/;
+    return btechRegex.test(id) || mtechRegex.test(id);
+};
+
 // Single Student Registration
 router.post('/students', verifyToken, verifyRole(['tnp', 'admin']), async (req, res) => {
     try {
         const { enrollment_no } = req.body;
+        
+        if (!isValidEnrollment(enrollment_no)) {
+            return res.status(400).json({ error: 'Invalid enrollment number format' });
+        }
         
         // Random 8-char password or default (e.g., student123)
         const rawPassword = 'Password1!';
@@ -48,7 +58,10 @@ router.post('/students/bulk', verifyToken, verifyRole(['tnp', 'admin']), uploadC
 
                 for (let row of results) {
                     const enroll = row.enrollment_no || row.EnrollmentNo || row['Enrollment No'];
-                    if (!enroll) continue;
+                    if (!enroll || !isValidEnrollment(enroll)) {
+                        ignored++;
+                        continue;
+                    }
                     
                     try {
                         await db.query(
