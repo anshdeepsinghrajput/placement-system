@@ -87,11 +87,32 @@ router.post('/company', verifyToken, verifyRole(['tnp']), async (req, res) => {
     try {
         const { name, role, package, eligibility, deadline } = req.body;
         const result = await db.query(
-            'INSERT INTO companies (name, role, package, eligibility, deadline) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-            [name, role, package, eligibility, deadline]
+            'INSERT INTO companies (name, role, package, eligibility, deadline, status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+            [name, role, package, eligibility, deadline, 'approved']
         );
-        res.json(result.rows[0]);
+        const company = result.rows[0];
+
+        // Auto-notify all students about the new job
+        const title = `New Job Opportunity: ${name}`;
+        const message = `A new job for the role of ${role} has been posted. Package: ${package} LPA. Deadline: ${new Date(deadline).toLocaleDateString()}.`;
+        
+        const notifResult = await db.query(
+            'INSERT INTO notifications (title, message, created_by) VALUES ($1, $2, $3) RETURNING notification_id',
+            [title, message, req.user.id]
+        );
+        const notifId = notifResult.rows[0].notification_id;
+
+        const users = await db.query("SELECT id FROM users WHERE role = 'student'");
+        for (let u of users.rows) {
+            await db.query('INSERT INTO user_notifications (notification_id, user_id) VALUES ($1, $2)', [notifId, u.id]);
+            if (req.io) {
+                req.io.to(u.id.toString()).emit('new_notification', { title, message });
+            }
+        }
+
+        res.json(company);
     } catch (err) {
+        console.error(err);
         res.status(500).json({ error: 'Server error' });
     }
 });

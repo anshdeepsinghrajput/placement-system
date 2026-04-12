@@ -16,6 +16,23 @@ CREATE TABLE students (
     resume_url VARCHAR(255)
 );
 
+CREATE TABLE tnp_staff (
+    staff_id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    department VARCHAR(50),
+    contact_number VARCHAR(20),
+    email VARCHAR(100) UNIQUE
+);
+
+CREATE TABLE admins (
+    admin_id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    contact_number VARCHAR(20),
+    email VARCHAR(100) UNIQUE
+);
+
 CREATE TABLE companies (
     company_id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -23,7 +40,8 @@ CREATE TABLE companies (
     package DECIMAL(10,2) NOT NULL, -- Assuming package in LPA
     eligibility DECIMAL(4,2) NOT NULL, -- Minimum CGPA
     deadline TIMESTAMP NOT NULL,
-    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected'))
+    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    added_by INT REFERENCES tnp_staff(staff_id) ON DELETE SET NULL
 );
 
 CREATE TABLE applications (
@@ -32,6 +50,7 @@ CREATE TABLE applications (
     company_id INT REFERENCES companies(company_id) ON DELETE CASCADE,
     status VARCHAR(20) DEFAULT 'applied' CHECK (status IN ('applied', 'shortlisted', 'rejected')),
     stage VARCHAR(20) DEFAULT 'applied' CHECK (stage IN ('applied', 'written', 'technical', 'hr')),
+    reviewed_by INT REFERENCES tnp_staff(staff_id) ON DELETE SET NULL,
     UNIQUE(enrollment_no, company_id) -- Prevent duplicate applications
 );
 

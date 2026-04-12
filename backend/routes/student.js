@@ -100,7 +100,7 @@ router.post('/apply', verifyToken, verifyRole(['student']), async (req, res) => 
 router.get('/applications', verifyToken, verifyRole(['student']), async (req, res) => {
     try {
         const result = await db.query(
-            `SELECT a.application_id, a.status, a.stage, c.name as company_name, c.role 
+            `SELECT a.application_id, a.status, a.stage, c.name as company_name, c.role, a.company_id 
              FROM applications a JOIN companies c ON a.company_id = c.company_id 
              WHERE a.enrollment_no = $1`, [req.user.enrollment_no]
         );
